@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Grant Finder 2026 • Andrew Graupner</title>
+  <meta name="description" content="Free US grant search tool – individuals, nonprofits, businesses – Seattle / Washington focus">
+  <meta name="author" content="Andrew Graupner">
+
+  <style>
+    :root {
+      --bg:       #f8fafc;
+      --surface:  white;
+      --text:     #0f172a;
+      --text2:    #475569;
+      --border:   #e2e8f0;
+      --primary:  #3b82f6;
+      --primary-d:#2563eb;
+      --accent:   #10b981;
+      --danger:   #ef4444;
+      --radius:   10px;
+    }
+
+    [data-theme="dark"] {
+      --bg:       #0f172a;
+      --surface:  #1e293b;
+      --text:     #f1f5f9;
+      --text2:    #94a3b8;
+      --border:   #334155;
+      --primary:  #60a5fa;
+      --primary-d:#3b82f6;
+      --accent:   #34d399;
+      --danger:   #f87171;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e40af, #3b82f6);
+      color: white;
+      padding: 2rem 1rem;
+      text-align: center;
+    }
+
+    header h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); margin-bottom: 0.5rem; }
+    header p  { opacity: 0.9; font-size: 1.1rem; max-width: 600px; margin: 0 auto; }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+
+    .controls {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      display: grid;
+      gap: 1.2rem;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text2);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+
+    .btn {
+      padding: 0.9rem 1.5rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      grid-column: 1 / -1;
+    }
+
+    .btn-primary  { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-d); transform: translateY(-1px); }
+
+    .theme-toggle {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+      backdrop-filter: blur(8px);
+      padding: 0.6rem 1rem;
+      border-radius: 50px;
+      cursor: pointer;
+      z-index: 1000;
+      font-size: 1.1rem;
+    }
+
+    [data-theme="dark"] .theme-toggle {
+      background: rgba(30,41,59,0.6);
+      border-color: #475569;
+    }
+
+    #results {
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    .card h3 {
+      margin: 0 0 0.8rem;
+      color: var(--primary);
+      font-size: 1.35rem;
+    }
+
+    .card .meta {
+      color: var(--text2);
+      font-size: 0.95rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .card a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-block;
+      margin-top: 0.8rem;
+    }
+
+    .card a:hover { text-decoration: underline; }
+
+    .disqualified-section {
+      margin-top: 3rem;
+      padding: 1.5rem;
+      background: rgba(239,68,68,0.08);
+      border-radius: var(--radius);
+      border-left: 4px solid var(--danger);
+    }
+
+    .disqualified-section h2 { color: var(--danger); margin-bottom: 1rem; }
+
+    .footer {
+      text-align: center;
+      padding: 4rem 1rem 2rem;
+      color: var(--text2);
+      font-size: 0.95rem;
+      border-top: 1px solid var(--border);
+      margin-top: 4rem;
+    }
+
+    @media (max-width: 640px) {
+      .controls { grid-template-columns: 1fr; }
+      header { padding: 1.5rem 1rem; }
+      header h1 { font-size: 1.9rem; }
+    }
+  </style>
+</head>
+<body>
+
+<button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">🌙 / ☀️</button>
+
+<header>
+  <h1>Grant Finder 2026</h1>
+  <p>Free search across federal, state, local, private & faith-based grants – United States focus</p>
+</header>
+
+<div class="container">
+
+  <div class="controls" id="search-form">
+    <div class="field">
+      <label>Keyword / Topic</label>
+      <input id="keyword" placeholder="arts, veteran, low income, startup, emergency…" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label>State</label>
+      <select id="state">
+        <option value="">Any state</option>
+        <option value="Washington" selected>Washington</option>
+        <option value="Alabama">Alabama</option>
+        <option value="Alaska">Alaska</option>
+        <option value="Arizona">Arizona</option>
+        <option value="Arkansas">Arkansas</option>
+        <option value="California">California</option>
+        <option value="Colorado">Colorado</option>
+        <option value="Connecticut">Connecticut</option>
+        <option value="Delaware">Delaware</option>
+        <option value="Florida">Florida</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Hawaii">Hawaii</option>
+        <option value="Idaho">Idaho</option>
+        <option value="Illinois">Illinois</option>
+        <option value="Indiana">Indiana</option>
+        <option value="Iowa">Iowa</option>
+        <option value="Kansas">Kansas</option>
+        <option value="Kentucky">Kentucky</option>
+        <option value="Louisiana">Louisiana</option>
+        <option value="Maine">Maine</option>
+        <option value="Maryland">Maryland</option>
+        <option value="Massachusetts">Massachusetts</option>
+        <option value="Michigan">Michigan</option>
+        <option value="Minnesota">Minnesota</option>
+        <option value="Mississippi">Mississippi</option>
+        <option value="Missouri">Missouri</option>
+        <option value="Montana">Montana</option>
+        <option value="Nebraska">Nebraska</option>
+        <option value="Nevada">Nevada</option>
+        <option value="New Hampshire">New Hampshire</option>
+        <option value="New Jersey">New Jersey</option>
+        <option value="New Mexico">New Mexico</option>
+        <option value="New York">New York</option>
+        <option value="North Carolina">North Carolina</option>
+        <option value="North Dakota">North Dakota</option>
+        <option value="Ohio">Ohio</option>
+        <option value="Oklahoma">Oklahoma</option>
+        <option value="Oregon">Oregon</option>
+        <option value="Pennsylvania">Pennsylvania</option>
+        <option value="Rhode Island">Rhode Island</option>
+        <option value="South Carolina">South Carolina</option>
+        <option value="South Dakota">South Dakota</option>
+        <option value="Tennessee">Tennessee</option>
+        <option value="Texas">Texas</option>
+        <option value="Utah">Utah</option>
+        <option value="Vermont">Vermont</option>
+        <option value="Virginia">Virginia</option>
+        <option value="West Virginia">West Virginia</option>
+        <option value="Wisconsin">Wisconsin</option>
+        <option value="Wyoming">Wyoming</option>
+        <option value="District of Columbia">District of Columbia</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Category</label>
+      <select id="category">
+        <option value="">All categories</option>
+        <option value="Education">Education / Student Aid</option>
+        <option value="Business">Business / Startup</option>
+        <option value="Health">Health / Mental Health</option>
+        <option value="Housing">Housing / Rental Assistance</option>
+        <option value="Faith-Based">Faith / Church Assistance</option>
+        <option value="Corporate">Corporate Philanthropy</option>
+        <option value="Non-Profit">Non-Profit / Foundation</option>
+        <option value="Community">Community / Local Programs</option>
+        <option value="Environment">Environment / Clean Energy</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Applicant Type</label>
+      <select id="type">
+        <option value="">Any</option>
+        <option value="Individual">Individual / Person</option>
+        <option value="Nonprofit">Nonprofit / Organization</option>
+        <option value="Business">Business / Company</option>
+        <option value="Community">Community Group / Local Government</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Circumstances / Qualifiers</label>
+      <input id="circumstances" placeholder="low income, veteran, minority-owned, rural, arts project…">
+    </div>
+
+    <button class="btn btn-primary" onclick="searchGrants()">Search Grants</button>
+  </div>
+
+  <div id="results"></div>
+
+</div>
+
+<footer class="footer">
+  <p>© February 23, 2026 • Andrew Graupner • Seattle, Washington</p>
+  <p>Use at your own risk • Always verify current eligibility, deadlines and requirements on official websites</p>
+</footer>
+
+<script>
+// ────────────────────────────────────────────────
+// Theme toggle
+// ────────────────────────────────────────────────
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+
+// Load saved or system preference
+const saved = localStorage.getItem('theme');
+if (saved) {
+  document.documentElement.setAttribute('data-theme', saved);
+} else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.documentElement.setAttribute('data-theme', 'dark');
+}
+
+// ────────────────────────────────────────────────
+// Sample grants data (expand / replace as needed)
+// ────────────────────────────────────────────────
+const grants = [
+  {
+    name: "Federal Pell Grant",
+    category: "Education",
+    source: "Grants.gov",
+    description: "Need-based federal aid for undergraduate students",
+    url: "https://studentaid.gov/apply-for-aid/fafsa",
+    qualifies: "U.S. citizen/eligible non-citizen, financial need (low EFC), enrolled at least half-time",
+    disqualifies: "Drug conviction while receiving federal aid, federal student loan default",
+    locations: ["All US"],
+    applicantTypes: ["Individual", "Student"],
+    keywords: ["pell", "federal", "undergraduate", "need-based", "low income"]
+  },
+  {
+    name: "Washington State Need Grant",
+    category: "Education",
+    source: "WA State",
+    description: "Need-based grant for eligible Washington residents",
+    url: "https://wsac.wa.gov/grants-scholarships",
+    qualifies: "Washington resident, enrolled in eligible program, financial need",
+    disqualifies: "Non-resident, high family income",
+    locations: ["Washington"],
+    applicantTypes: ["Individual", "Student"],
+    keywords: ["wa", "need grant", "college", "low income", "washington"]
+  },
+  {
+    name: "SBA SBIR/STTR Program",
+    category: "Business",
+    source: "Grants.gov",
+    description: "Funding for small businesses with innovative R&D",
+    url: "https://www.sba.gov/funding-programs/innovation-research-sbir-sttr",
+    qualifies: "U.S.-owned small business (<500 employees), innovative technology",
+    disqualifies: "Large company majority ownership, non-innovative projects",
+    locations: ["All US"],
+    applicantTypes: ["Business"],
+    keywords: ["sbir", "sttr", "innovation", "startup", "research"]
+  },
+  {
+    name: "Seattle Foundation Community Grants",
+    category: "Community",
+    source: "Seattle Foundation",
+    description: "Competitive grants supporting Seattle-area nonprofits and initiatives",
+    url: "https://www.seattlefoundation.org/grants",
+    qualifies: "Seattle/King County nonprofits or community projects",
+    disqualifies: "Outside King County, individuals (in most cases)",
+    locations: ["Seattle", "Washington"],
+    applicantTypes: ["Nonprofit", "Community"],
+    keywords: ["seattle", "king county", "community", "local"]
+  },
+  {
+    name: "Catholic Charities Emergency Assistance",
+    category: "Faith-Based",
+    source: "Catholic Charities",
+    description: "Short-term help with rent, utilities, food in many locations",
+    url: "https://www.ccsww.org/",
+    qualifies: "Demonstrated immediate need (rent, utilities, food)",
+    disqualifies: "Fraudulent applications, repeated misuse",
+    locations: ["Washington", "Seattle", "Many US cities"],
+    applicantTypes: ["Individual"],
+    keywords: ["catholic", "emergency", "rent", "utilities", "food"]
+  }
+  // ── You can paste 20–100+ more grant objects here in the same format ──
+];
+
+// ────────────────────────────────────────────────
+// Main search function
+// ────────────────────────────────────────────────
+function searchGrants() {
+  const keyword      = document.getElementById('keyword').value.toLowerCase().trim();
+  const stateVal     = document.getElementById('state').value;
+  const category     = document.getElementById('category').value;
+  const applicant    = document.getElementById('type').value;
+  const circ         = document.getElementById('circumstances').value.toLowerCase().trim();
+
+  const container = document.getElementById('results');
+  container.innerHTML = '';
+
+  let html = '';
+
+  grants.forEach(grant => {
+    const text = [
+      grant.name.toLowerCase(),
+      grant.description.toLowerCase(),
+      grant.qualifies.toLowerCase(),
+      grant.disqualifies.toLowerCase(),
+      ...(grant.keywords || []).map(k => k.toLowerCase()),
+      ...(grant.locations || []).map(l => l.toLowerCase()),
+      ...(grant.applicantTypes || []).map(t => t.toLowerCase()),
+      grant.category?.toLowerCase() || '',
+      grant.source?.toLowerCase() || ''
+    ].join(' ');
+
+    const matchesKeyword   = !keyword   || text.includes(keyword);
+    const matchesState     = !stateVal  || (grant.locations || []).some(l => l.includes(stateVal));
+    const matchesCategory  = !category  || grant.category === category;
+    const matchesApplicant = !applicant || (grant.applicantTypes || []).includes(applicant);
+    const matchesCirc      = !circ      || text.includes(circ);
+
+    if (matchesKeyword && matchesState && matchesCategory && matchesApplicant && matchesCirc) {
+      html += `
+        <div class="card">
+          <h3>${grant.name}</h3>
+          <div class="meta">${grant.category} • ${grant.source}</div>
+          <p>${grant.description}</p>
+          <p><strong>Qualifies if:</strong><br>${grant.qualifies}</p>
+          <p><strong>Disqualifies if:</strong><br>${grant.disqualifies}</p>
+          <p><strong>Locations:</strong> ${(grant.locations || []).join(', ')}</p>
+          <a href="${grant.url}" target="_blank" rel="noopener noreferrer">Apply / Learn more →</a>
+        </div>
+      `;
+    }
+  });
+
+  if (!html) {
+    html = `
+      <div style="text-align:center; padding:4rem 1rem; color:var(--text2);">
+        <h2>No matching grants found</h2>
+        <p>Try fewer filters, different keywords, or check the linked databases below.</p>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+// Allow Enter key to trigger search
+document.querySelectorAll('#search-form input, #search-form select').forEach(el => {
+  el.addEventListener('keypress', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchGrants();
+    }
+  });
+});
+</script>
+</body>
+</html>
